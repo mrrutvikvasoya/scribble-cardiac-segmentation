@@ -1,0 +1,41 @@
+# MSCMRseg single-pass comparison using all 25 training subjects in round 0.
+# Centerline-scribble upper bound — the MSCMR mirror of configs/config_fullsup.yaml.
+# Not an active-learning run: no rounds after round 0.
+
+dataset: "mscmrfullsup"          # Distinct output tag (vs mscmr / mscmrfull).
+
+data:
+  train_dir: "data/h5_mscmr/train"
+  val_dir:   "data/h5_mscmr/val"
+  test_dir:  "data/h5_mscmr/test"
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42
+
+experiment: ""
+
+active_learning:
+  selection_mode: "random"        # Only matters for round-0 centerline scribbles.
+  initial_pool: 25                # All MSCMR train subjects labelled immediately.
+  round_budgets: []               # No AL rounds.
+  num_rounds: 0
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                   # Same protocol as the main MSCMR runs.

@@ -1,0 +1,44 @@
+# MSCMRseg full-budget BALD AL — Tier-2 upper-bound ceiling.
+# Covers all 25 train subjects via 5 AL increments (3 + 5 + 5 + 6 + 6 = 25),
+# all with BALD ranking + BALD-guided placement + augmentation. This is the
+# MSCMR analogue of config_acdc_fullbudget.yaml.
+
+dataset: "mscmrfull"             # Distinct output tag so it doesn't collide with mscmr runs.
+
+data:
+  train_dir: "data/h5_mscmr/train" # 25 subject volumes (entire pool used by round 4).
+  val_dir:   "data/h5_mscmr/val"   #  5 subject volumes.
+  test_dir:  "data/h5_mscmr/test"  # 15 subject volumes.
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42
+
+experiment: ""
+
+active_learning:
+  selection_mode: "bald"
+  # Cover the full 25-subject train pool over 5 increments (same number of
+  # rounds as config_mscmr.yaml so the AL curve has a comparable x-axis).
+  initial_pool: 3
+  round_budgets: [5, 5, 6, 6]    # 3 + 5 + 5 + 6 + 6 = 25
+  num_rounds: 4
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                   # Same protocol as main MSCMR config.

@@ -1,0 +1,41 @@
+# Main ACDC experiment.
+# Use this for the normal active-learning runs and ablations:
+#   --mode bald | entropy | random | bald_centerline | random_bald
+
+data:
+  train_dir: "data/h5/train"
+  val_dir:   "data/h5/val"
+  test_dir:  "data/h5/test"
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5                 # Used for MC Dropout uncertainty.
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001  # Round 0: train from scratch.
+  finetune_learning_rate: 0.00001 # Rounds 1+: fine-tune previous best model.
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42                        # Override with --seed.
+
+experiment: ""                    # Optional output name; override with --experiment.
+
+active_learning:
+  selection_mode: "bald"          # Default mode; override with --mode.
+  initial_pool: 20                # Round 0 random patients.
+  round_budgets: [20, 20, 20, 20] # New patients added in rounds 1..4.
+  num_rounds: 4                   # Total AL rounds after round 0.
+
+scribble:
+  max_stroke_length: 25           # Max foreground scribble length in pixels.
+
+augmentation:
+  enabled: true                   # Master on/off; only the train loader sees it.
+                                  # Per-op probabilities and ranges are constants
+                                  # at the top of utils/augmentation.py.

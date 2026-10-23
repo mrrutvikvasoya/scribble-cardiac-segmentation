@@ -1,0 +1,41 @@
+# ACDC full-budget active-learning run.
+# Use when you want the final pool to cover all 160 ACDC training volumes:
+# 20 initial + 35 + 35 + 35 + 35 = 160.
+
+dataset: "acdcfull"              # Output folders include this tag.
+
+data:
+  train_dir: "data/h5/train"
+  val_dir:   "data/h5/val"
+  test_dir:  "data/h5/test"
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42
+
+experiment: ""                    # Optional output name; override with --experiment.
+
+active_learning:
+  selection_mode: "bald"          # Usually keep BALD here.
+  initial_pool: 20
+  round_budgets: [35, 35, 35, 35]
+  num_rounds: 4
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                    # Same protocol as main ACDC; train loader only.

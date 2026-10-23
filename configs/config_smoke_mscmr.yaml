@@ -1,0 +1,42 @@
+# SMOKE TEST ONLY — not a real experiment.
+# Tiny MSCMR active-learning run (1 AL round, 2 epochs) to verify the full
+# train -> guided-scribble -> MC-dropout -> evaluate pipeline end to end before
+# committing PC-hours. Delete results_smoke*/ checkpoints_smoke*/ afterwards.
+
+dataset: "smoke"
+
+data:
+  train_dir: "data/h5_mscmr/train"
+  val_dir:   "data/h5_mscmr/val"
+  test_dir:  "data/h5_mscmr/test"
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 2
+  epochs_per_round: 2             # tiny — smoke only
+  device: "cuda"
+  seed: 0
+
+experiment: ""
+
+active_learning:
+  selection_mode: "bald"
+  initial_pool: 2                 # round 0: 2 subjects
+  round_budgets: [2]              # round 1: +2 (exercises the guided-placement path)
+  num_rounds: 1
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                   # exercises the aug + worker_init path

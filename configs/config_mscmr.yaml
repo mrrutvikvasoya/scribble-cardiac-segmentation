@@ -1,0 +1,45 @@
+# MSCMRseg experiment.
+# Use this instead of config.yaml when training/evaluating on data/h5_mscmr.
+# Every training-related setting matches ACDC's config.yaml; only the
+# active-learning budget is scaled to MSCMR's smaller pool (25 subjects vs
+# ACDC's 160 volumes) while preserving ACDC's 12.5%/step convention.
+
+dataset: "mscmr"                 # Output folders include this tag.
+
+data:
+  train_dir: "data/h5_mscmr/train" # 25 subject volumes (AL pool).
+  val_dir:   "data/h5_mscmr/val"   #  5 subject volumes.
+  test_dir:  "data/h5_mscmr/test"  # 15 subject volumes.
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42
+
+experiment: ""                    # Optional output name; override with --experiment.
+
+active_learning:
+  selection_mode: "bald"          # Can also override with --mode for baselines.
+  # ACDC standard is 12.5%/step (20/160) over 5 steps -> 62.5% of pool labelled.
+  # Scaled to MSCMR's 25-subject pool: 3/25 = 12% per step, 15/25 = 60% total.
+  initial_pool: 3                 # Round 0 random subjects.
+  round_budgets: [3, 3, 3, 3]     # Final pool: 15 / 25 subjects (60%).
+  num_rounds: 4
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                    # Same protocol as ACDC; train loader only.

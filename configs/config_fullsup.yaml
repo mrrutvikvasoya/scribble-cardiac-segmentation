@@ -1,0 +1,40 @@
+# ACDC single-pass comparison using all 160 training volumes in round 0.
+# This is not an active-learning run: no rounds after round 0.
+
+dataset: "fullsup"               # Output folders include this tag.
+
+data:
+  train_dir: "data/h5/train"
+  val_dir:   "data/h5/val"
+  test_dir:  "data/h5/test"
+  image_size: 256
+  num_classes: 4
+
+model:
+  in_channels: 1
+  num_classes: 4
+  dropout_p: 0.5
+  features: [64, 128, 256, 512]
+
+training:
+  batch_size: 8
+  learning_rate:          0.0001
+  finetune_learning_rate: 0.00001
+  early_stopping_patience: 30
+  epochs_per_round: 100
+  device: "cuda"
+  seed: 42
+
+experiment: ""                    # Optional output name; override with --experiment.
+
+active_learning:
+  selection_mode: "random"        # Only matters for round-0 centerline scribbles.
+  initial_pool: 160               # All ACDC train volumes are labelled immediately.
+  round_budgets: []               # No AL rounds.
+  num_rounds: 0
+
+scribble:
+  max_stroke_length: 25
+
+augmentation:
+  enabled: true                    # Same protocol as main ACDC; train loader only.

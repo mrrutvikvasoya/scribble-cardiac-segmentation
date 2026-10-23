@@ -27,13 +27,6 @@ We compare six acquisition modes on ACDC and MS-CMRSeg across three seeds, isola
 - **A model-free control matches uncertainty.** A shape-only heuristic that places the stroke near the structure boundary performs on par with — or better than — MC-dropout placement, suggesting the learned signal is not the source of the improvement.
 - **Epistemic ≈ total uncertainty.** BALD offers no advantage over predictive entropy on either dataset.
 - **Augmentation outweighs acquisition.** Light data augmentation improves Dice more than any selection or placement choice (+0.028 ACDC, +0.054 MS-CMRSeg).
-
-<p align="center">
-  <img src="paper_figures/fig_effects.png" width="760" alt="Isolated effect of each design choice on mean Dice for ACDC and MS-CMRSeg, with Wilcoxon significance. Placement and augmentation give large significant gains; selection and the uncertainty signal stay near zero.">
-</p>
-
-<p align="center"><sub>Isolated effect (Δ mean Dice, seed-averaged) of each design choice. Green = helps, red = no effect.</sub></p>
-
 ---
 
 ## Scribbles on cardiac MRI
@@ -41,7 +34,7 @@ We compare six acquisition modes on ACDC and MS-CMRSeg across three seeds, isola
 Scribbles are **simulated from the ground truth** so placement is controlled across modes and seeds: one short stroke (≤ 25 px) per structure, plus a scatter of background pixels. The example below shows the same ACDC slices annotated by each placement rule.
 
 <p align="center">
-  <img src="paper_figures/fig_placement_acdc.png" width="820" alt="Three ACDC slices in four columns. (a) MRI with the ground-truth right ventricle, myocardium and left-ventricle cavity overlaid. (b) centerline scribbles running down the middle of each structure. (c) model-free scribbles placed near the structure boundary from shape alone. (d) uncertainty-guided scribbles on the most uncertain pixels. Scribbles are short colored strokes, with scattered white background pixels.">
+  <img src="paper_figures/XXXX-image-1788431848460.png" width="820" alt="Three ACDC slices in four columns. (a) MRI with the ground-truth right ventricle, myocardium and left-ventricle cavity overlaid. (b) centerline scribbles running down the middle of each structure. (c) model-free scribbles placed near the structure boundary from shape alone. (d) uncertainty-guided scribbles on the most uncertain pixels. Scribbles are short colored strokes, with scattered white background pixels.">
 </p>
 
 <p align="center"><sub>(a) MRI + ground truth · (b) centerline · (c) model-free (labelled "Boundary") · (d) uncertainty-guided (labelled "BALD-guided"). RV red, MYO teal, LV blue; white dots are the background scribble.</sub></p>

@@ -2,8 +2,7 @@
 
 <p align="center">
   <b>Placement, Not Selection</b><br>
-  A controlled study of uncertainty-guided active learning for<br>
-  scribble-supervised cardiac MRI segmentation.
+  A controlled study of uncertainty-guided active learning for scribble-supervised cardiac MRI segmentation.
 </p>
 
 <p align="center">
@@ -11,177 +10,142 @@
   <img src="https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg" alt="PyTorch">
   <img src="https://img.shields.io/badge/datasets-ACDC%20%7C%20MS--CMRSeg-success.svg" alt="Datasets">
   <img src="https://img.shields.io/badge/paper-under%20review%20%40%20BVM%202026-orange.svg" alt="Paper status">
-  <img src="https://img.shields.io/badge/license-TBD-lightgrey.svg" alt="License">
 </p>
 
 > [!NOTE]
-> **Paper coming soon.** This code accompanies a manuscript currently under review at *Bildverarbeitung für die Medizin* (BVM 2026). The citation and link will be added here once it is public.
+> Paper under review at *Bildverarbeitung für die Medizin* (BVM 2026). The citation and link will be added on acceptance.
 
 ---
 
 ## TL;DR
 
-When you can only afford a handful of scribbles to train a cardiac segmentation network, the common recipe is *active learning*: use model uncertainty (MC-dropout / BALD) to pick **which** image to annotate and **where** to draw the stroke. We separate those two decisions and test them head-to-head on ACDC and MS-CMRSeg over three seeds.
+With a tiny scribble budget, active learning uses model uncertainty (MC-dropout / BALD) to choose **which** volume to label and **where** to draw the stroke. We separate those two decisions on ACDC and MS-CMRSeg over three seeds.
 
-**The finding:** it is **where you draw the stroke, not which image you pick**, that matters — and the uncertainty machinery is not what delivers the gain.
+**It is the placement, not the selection, that matters — and the uncertainty machinery is not what delivers the gain.**
 
-- 🟢 **Placement helps.** Moving the stroke off the geometric centerline raises Dice on both datasets.
-- ⚪ **Selection does not.** Ranking volumes by BALD is no better than random selection.
-- 🟡 **A model-free control is enough.** A trivial boundary heuristic (shape only, no network) *matches or beats* MC-dropout uncertainty placement.
-- ⚪ **Epistemic ≈ total.** BALD gives no edge over plain predictive entropy.
-- 🔵 **Augmentation dominates.** Data augmentation outweighs every acquisition choice.
+- 🟢 **Placement helps** — moving the stroke off the centerline raises Dice on both datasets.
+- ⚪ **Selection doesn't** — ranking volumes by BALD is no better than random.
+- 🟡 **A model-free control is enough** — a shape-only boundary heuristic matches or beats MC-dropout placement.
+- ⚪ **Epistemic ≈ total** — BALD gives no edge over predictive entropy.
+- 🔵 **Augmentation dominates** every acquisition choice.
 
 <p align="center">
-  <img src="paper_figures/fig_effects.png" width="760" alt="Isolated effect of each design choice on mean Dice, for ACDC and MS-CMRSeg, with Wilcoxon significance. Placement and augmentation give large, significant gains; selection and the uncertainty signal stay near zero.">
+  <img src="paper_figures/fig_effects.png" width="760" alt="Isolated effect of each design choice on mean Dice for ACDC and MS-CMRSeg, with Wilcoxon significance. Placement and augmentation give large significant gains; selection and the uncertainty signal stay near zero.">
 </p>
 
-<p align="center"><sub>Isolated effect (Δ mean Dice, seed-averaged) of each design choice. Green = helps, red = no effect. <code>***</code> p&lt;0.001, <code>**</code> p&lt;0.01, <code>*</code> p&lt;0.05.</sub></p>
+<p align="center"><sub>Isolated effect (Δ mean Dice, seed-averaged) of each design choice. Green = helps, red = no effect.</sub></p>
 
 ---
 
-## What this repo does
+## Scribbles on cardiac MRI
 
-Train a U-Net for cardiac segmentation (RV, MYO, LV) from **sparse scribbles** instead of dense masks, inside an **active-learning loop** that chooses which volumes to label and simulates the scribble on each. The study crosses a **selection rule** with a **placement rule** to isolate the effect of each:
+Scribbles are **simulated from the ground truth** so placement is controlled across modes and seeds: one short stroke (≤ 25 px) per structure, plus a scatter of background pixels. The example shows a real ACDC slice, its ground truth, the MC-dropout **BALD uncertainty** (which concentrates near class boundaries), and the resulting **guided scribble**.
 
-| Mode | Selection | Placement | What it isolates |
+<p align="center">
+  <img src="paper_figures/fig_method_acdc.png" width="860" alt="Four columns on three ACDC slices: (a) raw short-axis MRI; (b) ground-truth right ventricle, myocardium and left-ventricle cavity; (c) a BALD uncertainty heat-map lighting up along class boundaries; (d) the resulting guided scribble, one short colored stroke per structure plus scattered white background pixels, on the MRI.">
+</p>
+
+<p align="center"><sub>(a) MRI · (b) ground truth · (c) BALD uncertainty · (d) guided scribble. RV red, MYO teal, LV blue; white dots are the background scribble.</sub></p>
+
+---
+
+## The six modes
+
+Each mode crosses a **selection rule** (which volume to label) with a **placement rule** (where to draw the stroke), so a single comparison isolates one factor.
+
+| Mode | Selection | Placement | Isolates |
 |---|---|---|---|
-| `random` | uniform random | centerline | lower-bound baseline |
-| `bald_centerline` | BALD | centerline | selection alone |
-| `random_bald` | uniform random | BALD-guided | placement alone (uncertainty) |
-| `edge_distance` | uniform random | model-free (boundary, shape only) | placement alone (geometric control) |
-| `entropy` | predictive entropy | entropy-guided | total-uncertainty acquisition |
+| `random` | random | centerline | lower-bound baseline |
+| `bald_centerline` | BALD | centerline | selection |
+| `random_bald` | random | BALD-guided | placement (uncertainty) |
+| `edge_distance` | random | model-free (shape only) | placement (geometric control) |
+| `entropy` | entropy | entropy-guided | total-uncertainty acquisition |
 | `bald` | BALD | BALD-guided | full uncertainty pipeline |
 
 ---
 
 ## Results
 
-Test-set mean per-volume Dice (± 95 % CI over 3 seeds) and mean HD95 (mm, over RV/MYO/LV). **Best per dataset in bold.** Full numbers and all controlled comparisons are in [`paper_stats/`](paper_stats/).
+Test-set mean per-volume Dice (± 95 % CI over 3 seeds) and mean HD95 (mm). **Best per dataset in bold.** Full numbers and all paired comparisons are in [`paper_stats/`](paper_stats/).
 
-| Mode | Selection | Placement | ACDC Dice | ACDC HD95 | MS-CMRSeg Dice | MS-CMRSeg HD95 |
-|---|---|---|:--:|:--:|:--:|:--:|
-| Random      | random  | centerline  | .834 ± .005 | 9.1 | .796 ± .027 | 11.9 |
-| BALD-select | BALD    | centerline  | .840 ± .019 | 7.5 | .798 ± .041 | 12.6 |
-| Entropy     | entropy | entropy     | .865 ± .016 | 6.2 | .806 ± .016 | 10.0 |
-| Model-free  | random  | model-free  | .865 ± .012 | 7.6 | **.812 ± .016** | 9.3 |
-| BALD-place  | random  | BALD        | **.868 ± .009** | 6.6 | .796 ± .017 | 11.6 |
-| BALD        | BALD    | BALD        | .865 ± .015 | 7.6 | .808 ± .032 | 9.5 |
-
----
-
-## Method at a glance
-
-- **Network** — 4-stage U-Net ([`models/dropout_unet.py`](models/dropout_unet.py)) with `Dropout2d` (p = 0.5) after every decoder block, reused for uncertainty.
-- **Loss** — partial cross-entropy + masked foreground Dice, both over labelled pixels only ([`utils/losses.py`](utils/losses.py)).
-- **Scribbles** — simulated from ground truth so placement is controlled and reproducible ([`utils/scribble_generator.py`](utils/scribble_generator.py)): one ≤ 25-px stroke per structure (centerline / uncertainty-guided / model-free) plus ~400 scattered background pixels.
-- **Uncertainty** — MC-dropout, T = 20 passes, BatchNorm frozen ([`utils/uncertainty.py`](utils/uncertainty.py)). BALD = H(p̄) − mean H(pₜ), clipped at 0; entropy = H(p̄).
-- **Active learning** — round 0 trains from scratch on a random pool with centerline scribbles; later rounds add volumes under the current mode and fine-tune from the previous best ([`core/active_learning_loop.py`](core/active_learning_loop.py)).
+| Mode | ACDC Dice | ACDC HD95 | MS-CMRSeg Dice | MS-CMRSeg HD95 |
+|---|:--:|:--:|:--:|:--:|
+| Random (centerline) | .834 ± .005 | 9.1 | .796 ± .027 | 11.9 |
+| BALD-select | .840 ± .019 | 7.5 | .798 ± .041 | 12.6 |
+| Entropy | .865 ± .016 | 6.2 | .806 ± .016 | 10.0 |
+| Model-free | .865 ± .012 | 7.6 | **.812 ± .016** | 9.3 |
+| BALD-place | **.868 ± .009** | 6.6 | .796 ± .017 | 11.6 |
+| BALD | .865 ± .015 | 7.6 | .808 ± .032 | 9.5 |
 
 ---
 
-## Installation
+## Method
+
+- **Network** — 4-stage U-Net with `Dropout2d` (p = 0.5) after every decoder block, reused for uncertainty ([`models/dropout_unet.py`](models/dropout_unet.py)).
+- **Loss** — partial cross-entropy + masked foreground Dice, over labelled pixels only ([`utils/losses.py`](utils/losses.py)).
+- **Uncertainty** — MC-dropout, T = 20 passes, BatchNorm frozen. BALD = H(p̄) − mean H(pₜ); entropy = H(p̄) ([`utils/uncertainty.py`](utils/uncertainty.py)).
+- **Active learning** — round 0 trains from scratch on a random pool; later rounds add volumes under the current mode and fine-tune from the previous best ([`core/active_learning_loop.py`](core/active_learning_loop.py)).
+
+---
+
+## Setup & usage
 
 ```bash
-git clone <your-repo-url> SmartScribble
-cd SmartScribble
-pip install -r requirements.txt
+pip install -r requirements.txt   # Python ≥ 3.10, PyTorch ≥ 2.0 (medpy optional, for HD95)
 ```
 
-Python ≥ 3.10 and PyTorch ≥ 2.0 (CPU or CUDA). `medpy` is optional (enables HD95; the code falls back to Dice-only without it).
-
----
-
-## Data
-
-> [!IMPORTANT]
-> **Datasets are not included in this repository.** ACDC and MS-CMRSeg both require registration and **forbid redistribution**, so `data/` is git-ignored. Download them from the official sources below and run the preprocessing scripts.
-
-| Dataset | Source | Required citation(s) |
-|---|---|---|
-| **ACDC** | [Automated Cardiac Diagnosis Challenge](https://www.creatis.insa-lyon.fr/Challenge/acdc/) | Bernard et al., *IEEE TMI*, 2018 |
-| **MS-CMRSeg** | [MS-CMRSeg 2019 challenge](https://zmiclab.github.io/zxh/0/mscmrseg19/) | Zhuang, *IEEE TPAMI* 2019 & *MICCAI* 2016 |
-
-The scribble annotations for MS-CMRSeg originate from **CycleMix** (Zhang & Zhuang, *CVPR* 2022). After downloading, preprocess into the common 256×256 HDF5 format:
-
-```bash
-python preprocess.py        # ACDC  -> data/h5/{train,val,test}/
-python preprocess_mscmr.py  # MSCMR -> data/h5_mscmr/{train,val,test}/
-```
-
-Each `.h5` holds `image` / `label` / `scribble` as `(Z, 256, 256)` plus a `voxel_spacing` attribute.
-
----
-
-## Quickstart
-
-Train and evaluate one mode / seed (outputs are tagged by dataset, mode, augmentation and seed):
+Train and evaluate one mode / seed:
 
 ```bash
 python train.py    --config configs/config.yaml --mode bald --seed 0
 python evaluate.py --config configs/config.yaml --mode bald --seed 0
 ```
 
-Swap `--mode` for any of `random`, `entropy`, `bald_centerline`, `random_bald`, `edge_distance`, and use `configs/config_mscmr.yaml` for MS-CMRSeg. Repeat with `--seed 1 2` for three-seed tables.
+Swap `--mode` for any of `random`, `bald_centerline`, `random_bald`, `edge_distance`, `entropy`, `bald`; use `configs/config_mscmr.yaml` for MS-CMRSeg; repeat with `--seed 1 2` for three-seed tables. Aggregate seeds and rebuild figures with the scripts in [`scripts/`](scripts/) (`aggregate_seeds.py`, `compare_runs.py`, `pool_runs.py`, `make_results_figs.py`).
 
 > [!WARNING]
-> Training rewrites the `scribble` arrays inside the shared `data/h5*` files, so **do not run two training jobs against the same data directory in parallel.** Sequential runs are safe.
+> Training rewrites the `scribble` arrays inside the shared `data/h5*` files — do not run two training jobs against the same data directory in parallel.
 
 ---
 
-## Reproduce the paper
+## Data
 
-Run every mode with three seeds (`--seed 0 1 2`), with and without augmentation, on both configs (`config.yaml` and `config_mscmr.yaml`), then evaluate each run. Aggregate the per-case CSVs and rebuild the figures with the scripts in [`scripts/`](scripts/):
+> [!IMPORTANT]
+> Datasets are **not included** — ACDC and MS-CMRSeg require registration and forbid redistribution, so `data/` is git-ignored.
+
+| Dataset | Source | Cite |
+|---|---|---|
+| **ACDC** | [Challenge page](https://www.creatis.insa-lyon.fr/Challenge/acdc/) | Bernard et al., *IEEE TMI*, 2018 |
+| **MS-CMRSeg** | [Challenge page](https://zmiclab.github.io/zxh/0/mscmrseg19/) | Zhuang, *IEEE TPAMI* 2019 & *MICCAI* 2016 |
+
+Scribble annotations for MS-CMRSeg come from **CycleMix** (Zhang & Zhuang, *CVPR* 2022). After downloading, preprocess to the common 256×256 HDF5 format:
 
 ```bash
-# aggregate three seeds of one mode into paper_stats/
-python scripts/aggregate_seeds.py \
-    results_bald_aug_seed0/test_per_patient_round4_best.csv \
-    results_bald_aug_seed1/test_per_patient_round4_best.csv \
-    results_bald_aug_seed2/test_per_patient_round4_best.csv \
-    --output paper_stats/agg_bald_aug.tsv
-
-# rebuild the result figures from paper_stats/
-python scripts/make_results_figs.py
+python preprocess.py        # ACDC  -> data/h5/{train,val,test}/
+python preprocess_mscmr.py  # MSCMR -> data/h5_mscmr/{train,val,test}/
 ```
-
-Paired Wilcoxon comparisons between modes come from `compare_runs.py` (one seed) and `pool_runs.py` (multi-seed).
 
 ---
 
 ## Repository layout
 
 ```text
-SmartScribble/
-├── configs/            # YAML configs (ACDC, MS-CMRSeg, full-budget, full-sup)
-├── core/               # active-learning loop, image selector, one-round trainer
-├── models/             # DropoutUNet
-├── utils/              # scribbles, losses, uncertainty, dataset, metrics, viz
-├── scripts/            # seed aggregation, paired stats, figure generation
-├── paper_stats/        # seed-aggregated results (TSV) — the numbers behind the tables
-├── paper_figures/      # result figures
-├── preprocess.py       # ACDC  NIfTI -> h5
-├── preprocess_mscmr.py # MS-CMRSeg -> h5
-├── train.py            # training entry point
-└── evaluate.py         # evaluation entry point
+├── configs/        # YAML configs (ACDC, MS-CMRSeg, full-budget, full-sup)
+├── core/           # active-learning loop, image selector, trainer
+├── models/         # DropoutUNet
+├── utils/          # scribbles, losses, uncertainty, dataset, metrics
+├── scripts/        # seed aggregation, paired stats, figures
+├── paper_stats/    # seed-aggregated results (the numbers behind the tables)
+├── paper_figures/  # result figures
+├── preprocess.py · preprocess_mscmr.py   # raw -> h5
+├── train.py · evaluate.py                # entry points
 ```
 
 ---
 
 ## Citation
 
-The paper is under review; a BibTeX entry will be added here on acceptance.
-
-```bibtex
-@inproceedings{smartscribble2026,
-  title     = {Placement, Not Selection: A Controlled Study of Uncertainty-Guided
-               Active Learning for Scribble-Supervised Cardiac MRI Segmentation},
-  booktitle = {Bildverarbeitung f\"ur die Medizin (BVM)},
-  year      = {2026},
-  note      = {Under review}
-}
-```
-
-If you use the datasets, please also cite ACDC (Bernard et al., 2018) and MS-CMRSeg (Zhuang 2019 & 2016) as listed under [Data](#data).
+Under review; a BibTeX entry will be added on acceptance. Please also cite ACDC (Bernard et al., 2018) and MS-CMRSeg (Zhuang 2019 & 2016).
 
 ---
 

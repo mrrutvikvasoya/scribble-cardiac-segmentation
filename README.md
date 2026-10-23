@@ -17,17 +17,16 @@
 
 ---
 
-## TL;DR
+## Overview
 
-With a tiny scribble budget, active learning uses model uncertainty (MC-dropout / BALD) to choose **which** volume to label and **where** to draw the stroke. We separate those two decisions on ACDC and MS-CMRSeg over three seeds.
+Scribble supervision replaces dense per-pixel masks with a few short strokes, making cardiac MRI segmentation cheap to annotate. Under a fixed scribble budget, active learning is used to decide **which volume to annotate** (selection) and **where to place the stroke** (placement), both driven by model uncertainty (MC-dropout / BALD). This repository contains the code and experiments for a controlled study that separates those two decisions and tests whether the uncertainty signal actually contributes.
 
-**It is the placement, not the selection, that matters — and the uncertainty machinery is not what delivers the gain.**
+We compare six acquisition modes on ACDC and MS-CMRSeg across three seeds, isolating each factor with a single paired comparison. Main findings:
 
-- 🟢 **Placement helps** — moving the stroke off the centerline raises Dice on both datasets.
-- ⚪ **Selection doesn't** — ranking volumes by BALD is no better than random.
-- 🟡 **A model-free control is enough** — a shape-only boundary heuristic matches or beats MC-dropout placement.
-- ⚪ **Epistemic ≈ total** — BALD gives no edge over predictive entropy.
-- 🔵 **Augmentation dominates** every acquisition choice.
+- **Placement drives the gain; selection does not.** Moving the stroke off the geometric centerline improves mean Dice by up to +0.031 (ACDC) and +0.016 (MS-CMRSeg), whereas ranking volumes by BALD is statistically indistinguishable from random selection.
+- **A model-free control matches uncertainty.** A shape-only heuristic that places the stroke near the structure boundary performs on par with — or better than — MC-dropout placement, suggesting the learned signal is not the source of the improvement.
+- **Epistemic ≈ total uncertainty.** BALD offers no advantage over predictive entropy on either dataset.
+- **Augmentation outweighs acquisition.** Light data augmentation improves Dice more than any selection or placement choice (+0.028 ACDC, +0.054 MS-CMRSeg).
 
 <p align="center">
   <img src="paper_figures/fig_effects.png" width="760" alt="Isolated effect of each design choice on mean Dice for ACDC and MS-CMRSeg, with Wilcoxon significance. Placement and augmentation give large significant gains; selection and the uncertainty signal stay near zero.">
@@ -39,13 +38,13 @@ With a tiny scribble budget, active learning uses model uncertainty (MC-dropout 
 
 ## Scribbles on cardiac MRI
 
-Scribbles are **simulated from the ground truth** so placement is controlled across modes and seeds: one short stroke (≤ 25 px) per structure, plus a scatter of background pixels. The example shows a real ACDC slice, its ground truth, the MC-dropout **BALD uncertainty** (which concentrates near class boundaries), and the resulting **guided scribble**.
+Scribbles are **simulated from the ground truth** so placement is controlled across modes and seeds: one short stroke (≤ 25 px) per structure, plus a scatter of background pixels. The example below shows the same ACDC slices annotated by each placement rule.
 
 <p align="center">
-  <img src="paper_figures/fig_method_acdc.png" width="860" alt="Four columns on three ACDC slices: (a) raw short-axis MRI; (b) ground-truth right ventricle, myocardium and left-ventricle cavity; (c) a BALD uncertainty heat-map lighting up along class boundaries; (d) the resulting guided scribble, one short colored stroke per structure plus scattered white background pixels, on the MRI.">
+  <img src="paper_figures/fig_placement_acdc.png" width="820" alt="Three ACDC slices in four columns. (a) MRI with the ground-truth right ventricle, myocardium and left-ventricle cavity overlaid. (b) centerline scribbles running down the middle of each structure. (c) model-free scribbles placed near the structure boundary from shape alone. (d) uncertainty-guided scribbles on the most uncertain pixels. Scribbles are short colored strokes, with scattered white background pixels.">
 </p>
 
-<p align="center"><sub>(a) MRI · (b) ground truth · (c) BALD uncertainty · (d) guided scribble. RV red, MYO teal, LV blue; white dots are the background scribble.</sub></p>
+<p align="center"><sub>(a) MRI + ground truth · (b) centerline · (c) model-free (labelled "Boundary") · (d) uncertainty-guided (labelled "BALD-guided"). RV red, MYO teal, LV blue; white dots are the background scribble.</sub></p>
 
 ---
 
